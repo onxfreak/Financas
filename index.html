@@ -1249,6 +1249,15 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
           <input class="input" type="text" inputmode="decimal" id="simInput" placeholder="Quanto custa? Ex.: 150,00" />
           <div class="insight" id="simResult" style="margin-top:8px"></div>
         </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Cartão de crédito</h2></div>
+          <div class="insight" id="cardInfo"></div>
+          <form id="cardForm" novalidate style="display:flex;gap:8px;margin-top:8px">
+            <input class="input" id="cardClose" inputmode="numeric" placeholder="Dia que fecha" aria-label="Dia que fecha" />
+            <input class="input" id="cardDue" inputmode="numeric" placeholder="Dia que vence" aria-label="Dia que vence" />
+            <button class="btn-sm primary" type="submit">Salvar</button>
+          </form>
+        </div>
         <div class="card insight" id="insightCard"></div>
         <button class="btn-sm" type="button" id="closeMonthBtn" style="width:100%;min-height:44px;margin-bottom:14px">Fechamento do mês</button>
         <div class="card" id="dueCard"><div class="card-header"><h2 class="card-title">Contas a pagar</h2></div><div id="dueList"></div></div>
@@ -1322,6 +1331,8 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         </div>
         <div class="filter-row" id="catFilterRow" style="margin-bottom:0;"></div>
       </div>
+
+      <div class="card insight" id="searchTotals" style="margin-bottom:14px;display:none"></div>
 
       <div class="card">
         <div class="card-header">
@@ -2097,6 +2108,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
             return { id: String(w.id || uid()), name: String(w.name || '').slice(0, 50), price: Number(w.price), created: Number(w.created) || Date.now() };
           });
         }
+        if (raw.card && raw.card.close >= 1 && raw.card.close <= 31 && raw.card.due >= 1 && raw.card.due <= 31) base.card = { close: Number(raw.card.close), due: Number(raw.card.due) };
         if (Array.isArray(raw.goals)) {
           base.goals = raw.goals.filter(function (g) {
             return g && typeof g.name === 'string' && isFinite(Number(g.target)) && Number(g.target) > 0;
@@ -2356,6 +2368,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         renderExtras(monthList, mSum);
         renderDebts();
         renderWishes();
+        renderCard();
         renderThemes();
         renderBarChart();
         renderDonutChart(monthList, mSum.expense);
@@ -2479,6 +2492,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
       }
 
       function renderHistory() {
+        renderSearchTotals();
         var catRow = document.getElementById('catFilterRow');
         var cats = ui.typeFilter === 'income' ? CATEGORIES.income : (ui.typeFilter === 'expense' ? CATEGORIES.expense : CATEGORIES.expense.concat(CATEGORIES.income));
         catRow.innerHTML =
@@ -3615,6 +3629,48 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
       });
 
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+
+      function isoDay(y, m, day) { // dia limitado ao tamanho do mês
+        var d = new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function renderCard() {
+        var c = state.card, box = $('cardInfo');
+        $('cardClose').value = c ? c.close : '';
+        $('cardDue').value = c ? c.due : '';
+        if (!c) { box.textContent = 'Informe os dias do cartão para ver a fatura.'; return; }
+        var now = new Date(), today = getTodayISO(), y = now.getFullYear(), m = now.getMonth();
+        if (today > isoDay(y, m, c.close)) m++;
+        function total(k) {
+          var from = isoDay(y, m + k - 1, c.close), to = isoDay(y, m + k, c.close);
+          return state.transactions.reduce(function (a, t) { return t.type === 'expense' && t.payment === 'Crédito' && t.date > from && t.date <= to ? a + t.amount : a; }, 0);
+        }
+        function br(iso) { return iso.slice(8) + '/' + iso.slice(5, 7); }
+        var close = isoDay(y, m, c.close), due = isoDay(y, c.due > c.close ? m : m + 1, c.due);
+        box.innerHTML = 'Fatura aberta<br><strong>' + fmtMoney(total(0)) + '</strong><div>Fecha em ' + br(close) + ' e vence em ' + br(due) + '.</div><div>Próxima fatura já tem ' + fmtMoney(total(1)) + '.</div><div>Melhor dia para comprar: logo depois do dia ' + c.close + '.</div>';
+      }
+      function renderSearchTotals() {
+        var q = ui.search.trim().toLowerCase(), box = $('searchTotals');
+        box.style.display = q ? 'block' : 'none';
+        if (!q) return;
+        var found = state.transactions.filter(function (t) {
+          var cat = (CATEGORIES[t.type] || []).find(function (x) { return x.id === t.category; });
+          return t.date <= getTodayISO() && (t.desc + ' ' + (t.notes || '') + ' ' + (cat ? cat.name : '')).toLowerCase().indexOf(q) !== -1;
+        });
+        function line(label, prefix) {
+          var sum = sumByType(found.filter(function (t) { return t.date.indexOf(prefix) === 0; }));
+          return '<div>' + label + ': gastos ' + fmtMoney(sum.expense) + (sum.income ? ', receitas ' + fmtMoney(sum.income) : '') + '</div>';
+        }
+        box.innerHTML = 'Totais da busca até hoje' + line('Este mês', getTodayMonthKey()) + line('Este ano', getTodayISO().slice(0, 4)) + line('Desde o início', '');
+      }
+      $('cardForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var a = Number($('cardClose').value), b = Number($('cardDue').value);
+        if (!(a >= 1 && a <= 31 && b >= 1 && b <= 31 && a % 1 === 0 && b % 1 === 0)) return showToast('Use dias de 1 a 31.', 'error');
+        state.card = { close: a, due: b };
+        commit('Cartão salvo.');
+      });
 
       // Init
       applyTheme();
