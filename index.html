@@ -1250,6 +1250,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
           <div class="insight" id="simResult" style="margin-top:8px"></div>
         </div>
         <div class="card insight" id="insightCard"></div>
+        <button class="btn-sm" type="button" id="closeMonthBtn" style="width:100%;min-height:44px;margin-bottom:14px">Fechamento do mês</button>
         <div class="card" id="dueCard"><div class="card-header"><h2 class="card-title">Contas a pagar</h2></div><div id="dueList"></div></div>
         <div class="chips-wrap" id="favRow"></div>
         <div class="quick-row">
@@ -1333,6 +1334,10 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
 
     <!-- VIEW: ORÇAMENTO & METAS -->
     <section class="view" id="view-budgets">
+      <div class="card" style="margin-bottom:14px"><div class="card-header"><h2 class="card-title">Lista de desejos</h2></div>
+        <form id="wishForm" novalidate><input class="input" id="wishName" maxlength="50" placeholder="O que você quer" style="margin-bottom:8px" />
+        <input class="input" id="wishPrice" inputmode="decimal" placeholder="Preço (R$)" style="margin-bottom:8px" /><button class="btn-sm primary" type="submit">Adicionar</button></form>
+        <div id="wishList"></div></div>
       <div class="grid-even">
         <div class="card" style="margin-bottom:14px;">
           <div class="card-header">
@@ -1354,6 +1359,9 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
 
     <!-- VIEW: AJUSTES -->
     <section class="view" id="view-settings">
+      <div class="card" style="margin-bottom:14px"><div class="card-header"><h2 class="card-title">Entrar com digital</h2></div>
+        <input class="input" type="password" id="bioPass" placeholder="Confirme sua senha" autocomplete="current-password" style="margin-bottom:8px" />
+        <button class="btn-sm primary" type="button" id="bioOn">Ativar</button> <button class="btn-sm" type="button" id="bioOff">Desativar</button></div>
       <div class="card" style="margin-bottom:14px;"><div class="card-header"><h2 class="card-title">Tema</h2></div><div class="theme-grid" id="themeGrid"></div></div>
       <div class="grid-even">
         <div class="card" style="margin-bottom:14px;">
@@ -1717,6 +1725,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         </div>
         <div class="error-msg" id="authError"></div>
         <button class="btn-primary" type="submit" id="authSubmitBtn">Entrar</button>
+        <button class="btn-sm" type="button" id="bioLoginBtn" style="width:100%;margin-top:8px;min-height:44px">Entrar com digital</button>
       </form>
 
       <button class="auth-link-btn" type="button" id="btnAuthResetAccount" style="display:none;">Esqueci minha senha</button>
@@ -1728,11 +1737,13 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
 <div class="field"><label for="debtName">O que é</label><input class="input" id="debtName" maxlength="50" placeholder="Ex.: devo ao João, conserto do celular" /></div>
 <div class="field"><label for="debtAmount">Quanto falta (R$)</label><input class="input" id="debtAmount" inputmode="decimal" placeholder="0,00" /></div>
 <div class="field"><label><input type="checkbox" id="debtUrgent" /> É prioridade</label></div>
+<div class="field"><label for="debtDate">Lembrar no calendário em (opcional)</label><input class="input" type="date" id="debtDate" /></div>
 <div class="error-msg" id="debtError"></div><button class="btn-primary" type="submit">Salvar</button>
 <button class="btn-danger-outline" type="button" id="debtDelete">Excluir</button></form></div></div>
 <div class="modal-backdrop" id="payModal" role="dialog" aria-modal="true"><div class="modal-sheet"><div class="modal-head"><h2 id="payModalTitle">Pagar</h2><button class="icon-btn" type="button" data-close="payModal" aria-label="Fechar">✕</button></div><form id="payForm" novalidate><div class="field"><label for="payAmount">Valor (pode ser só uma parte)</label><input class="input" id="payAmount" inputmode="decimal" /></div>
 <div class="error-msg" id="payError"></div><button class="btn-primary" type="submit">Confirmar</button></form></div></div>
 <div class="modal-backdrop" id="remindModal" role="dialog" aria-modal="true"><div class="modal-sheet"><div class="modal-head"><h2 id="remindModalTitle">Entrou dinheiro</h2><button class="icon-btn" type="button" data-close="remindModal" aria-label="Fechar">✕</button></div><p id="remindText" style="white-space:pre-line"></p><button class="btn-primary" type="button" data-close="remindModal">Ok</button></div></div>
+<div class="modal-backdrop" id="monthModal" role="dialog" aria-modal="true"><div class="modal-sheet"><div class="modal-head"><h2 id="monthTitle"></h2><button class="icon-btn" type="button" data-close="monthModal" aria-label="Fechar">✕</button></div><p id="monthText" style="white-space:pre-line;line-height:1.7"></p></div></div>
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1997,6 +2008,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
           isDemo: false,
           transactions: [],
           debts: [],
+          wishes: [],
           budgets: {},
           goals: []
         };
@@ -2014,6 +2026,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
           hideValues: false,
           isDemo: true,
           debts: [],
+          wishes: [],
           transactions: [
             { id: uid(), type: 'income', amount: 3400, date: mk + '-05', desc: 'Salário mensal', category: 'salario', payment: 'Transferência', notes: 'Pagamento' },
             { id: uid(), type: 'income', amount: 650, date: mk + '-12', desc: 'Projeto freelancer', category: 'freela', payment: 'Pix', notes: '' },
@@ -2076,7 +2089,12 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         }
         if (Array.isArray(raw.debts)) {
           base.debts = raw.debts.filter(function (d) { return d && Number(d.amount) > 0; }).map(function (d) {
-            return { id: String(d.id || uid()), name: String(d.name || 'Pendência').slice(0, 50), amount: Math.round(Number(d.amount) * 100) / 100, kind: d.kind === 'due' ? 'due' : 'owe', urgent: Boolean(d.urgent) };
+            return { id: String(d.id || uid()), name: String(d.name || 'Pendência').slice(0, 50), amount: Math.round(Number(d.amount) * 100) / 100, kind: d.kind === 'due' ? 'due' : 'owe', urgent: Boolean(d.urgent), date: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : '' };
+          });
+        }
+        if (Array.isArray(raw.wishes)) {
+          base.wishes = raw.wishes.filter(function (w) { return w && Number(w.price) > 0; }).map(function (w) {
+            return { id: String(w.id || uid()), name: String(w.name || '').slice(0, 50), price: Number(w.price), created: Number(w.created) || Date.now() };
           });
         }
         if (Array.isArray(raw.goals)) {
@@ -2337,6 +2355,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
 
         renderExtras(monthList, mSum);
         renderDebts();
+        renderWishes();
         renderThemes();
         renderBarChart();
         renderDonutChart(monthList, mSum.expense);
@@ -3346,7 +3365,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
           .sort(function (a, b) { return a.date.localeCompare(b.date); });
         document.getElementById('dueCard').style.display = due.length ? 'block' : 'none';
         document.getElementById('dueList').innerHTML = due.map(function (t) {
-          return '<div class="due-row"><span>' + escapeHTML(t.desc) + '<br><small>' + (t.date < today ? 'Atrasada, ' : 'Vence ') + t.date.split('-').reverse().join('/') + ' · ' + fmtMoney(t.amount) + '</small></span><button class="btn-sm primary" type="button" data-pay="' + escapeHTML(t.id) + '">Paguei</button></div>';
+          return '<div class="due-row"><span>' + escapeHTML(t.desc) + '<br><small>' + (t.date < today ? 'Atrasada, ' : 'Vence ') + t.date.split('-').reverse().join('/') + ' · ' + fmtMoney(t.amount) + '</small></span><button class="btn-sm" type="button" data-cal="' + escapeHTML(t.id) + '" aria-label="Lembrar no calendário">📅</button><button class="btn-sm primary" type="button" data-pay="' + escapeHTML(t.id) + '">Paguei</button></div>';
         }).join('');
 
         var count = {};
@@ -3441,6 +3460,7 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         $('debtName').value = d ? d.name : '';
         $('debtAmount').value = d ? d.amount.toFixed(2).replace('.', ',') : '';
         $('debtUrgent').checked = d ? d.urgent : false;
+        $('debtDate').value = d && d.date ? d.date : '';
         $('debtDelete').style.display = d ? 'block' : 'none';
         $('debtError').textContent = '';
         openModal('debtModal');
@@ -3468,6 +3488,9 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         var d = findDebt(debtEditId);
         if (!d) { d = { id: uid() }; state.debts.push(d); }
         d.name = name; d.amount = v; d.kind = $('debtKind').value; d.urgent = $('debtUrgent').checked;
+        var newDate = $('debtDate').value;
+        if (newDate && newDate !== d.date) addToCalendar(name, v, newDate);
+        d.date = newDate;
         closeModal('debtModal');
         commit('Pendência salva.');
       });
@@ -3490,6 +3513,108 @@ html[data-theme="fliperama"] .hero-balance{font-size:30px;color:#38e8ff;text-sha
         commit(owe ? 'Pagamento lançado.' : 'Recebimento lançado.');
         if (!owe) remindDebts();
       });
+
+
+      function addToCalendar(name, value, date) {
+        var day = date.replace(/-/g, '');
+        var txt = (name + ' - ' + fmtMoney(value, true)).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ');
+        var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Financas//PT', 'BEGIN:VEVENT', 'UID:' + uid() + '@financas',
+          'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d{3}/g, ''), 'DTSTART:' + day + 'T090000', 'DURATION:PT30M', 'SUMMARY:Pagar: ' + txt,
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + txt, 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+        a.download = 'lembrete.ics';
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+
+      function renderWishes() {
+        $('wishList').innerHTML = state.wishes.map(function (w) {
+          var days = Math.floor((Date.now() - w.created) / 86400000);
+          return '<div class="due-row"><span>' + escapeHTML(w.name) + '<br><small>' + fmtMoney(w.price) + ' · na lista há ' + days + (days === 1 ? ' dia' : ' dias') + (w.price <= money().free ? ' · cabe agora' : '') + '</small></span><span><button class="btn-sm primary" type="button" data-wish-buy="' + escapeHTML(w.id) + '">Comprei</button> <button class="btn-sm" type="button" data-wish-del="' + escapeHTML(w.id) + '" aria-label="Remover">✕</button></span></div>';
+        }).join('');
+      }
+
+      function monthReport() {
+        var list = getMonthTx(ui.monthKey), now = sumByType(list), prev = sumByType(getMonthTx(shiftMonthKey(ui.monthKey, -1)));
+        var exp = list.filter(function (t) { return t.type === 'expense'; }), cats = {};
+        exp.forEach(function (t) { cats[t.category] = (cats[t.category] || 0) + t.amount; });
+        var lines = ['Receitas: ' + fmtMoney(now.income), 'Despesas: ' + fmtMoney(now.expense), 'Resultado: ' + fmtMoney(now.balance)];
+        if (now.income > 0) lines.push('Sobrou ' + Math.round(now.balance / now.income * 100) + '% do que entrou');
+        if (prev.expense > 0) lines.push('Despesas vs. mês anterior: ' + (now.expense >= prev.expense ? '+' : '−') + fmtMoney(Math.abs(now.expense - prev.expense)));
+        lines.push('', 'Onde mais gastou:');
+        Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).slice(0, 3).forEach(function (id) {
+          var c = CATEGORIES.expense.find(function (x) { return x.id === id; });
+          lines.push((c ? c.emoji + ' ' + c.name : id) + ': ' + fmtMoney(cats[id]));
+        });
+        var big = exp.slice().sort(function (a, b) { return b.amount - a.amount; })[0];
+        if (big) lines.push('', 'Maior gasto: ' + big.desc + ' (' + fmtMoney(big.amount) + ')');
+        $('monthTitle').textContent = 'Fechamento ' + ui.monthKey.split('-').reverse().join('/');
+        $('monthText').textContent = lines.join('\n');
+        openModal('monthModal');
+      }
+
+      // digital: a senha fica cifrada com uma chave que só o autenticador entrega (WebAuthn PRF)
+      var BIO_KEY = 'financas_bio';
+      function rand(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+      async function bioKey(id, salt) {
+        var cred = await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: 'public-key', id: id }], userVerification: 'required', extensions: { prf: { eval: { first: salt } } } } });
+        var prf = cred.getClientExtensionResults().prf;
+        if (!prf || !prf.results) throw new Error('sem PRF');
+        return crypto.subtle.importKey('raw', prf.results.first, 'AES-GCM', false, ['encrypt', 'decrypt']);
+      }
+      $('bioOn').addEventListener('click', async function () {
+        var pass = $('bioPass').value, user = currentUserName;
+        try {
+          await decryptAccountRecord(readAccounts()[currentUserKey], pass);
+        } catch (e) { return showToast('Senha incorreta.', 'error'); }
+        try {
+          var cred = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: 'Finanças' }, user: { id: rand(16), name: user, displayName: user }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, extensions: { prf: {} } } });
+          var salt = rand(32), iv = rand(12), key = await bioKey(cred.rawId, salt);
+          var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(pass));
+          localStorage.setItem(BIO_KEY, JSON.stringify({ user: user, id: Array.from(new Uint8Array(cred.rawId)), salt: Array.from(salt), iv: Array.from(iv), ct: Array.from(new Uint8Array(ct)) }));
+          $('bioPass').value = '';
+          showToast('Digital ativada.', 'ok');
+        } catch (e) { showToast('Não foi possível ativar a digital neste aparelho.', 'error'); }
+      });
+      $('bioOff').addEventListener('click', function () { localStorage.removeItem(BIO_KEY); showToast('Digital desativada.', 'ok'); });
+      $('bioLoginBtn').addEventListener('click', async function () {
+        var b;
+        try { b = JSON.parse(localStorage.getItem(BIO_KEY)); } catch (e) {}
+        if (!b) return showToast('Entre com a senha e ative a digital em Ajustes.', 'error');
+        try {
+          var key = await bioKey(new Uint8Array(b.id), new Uint8Array(b.salt));
+          var pass = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b.iv) }, key, new Uint8Array(b.ct));
+          setAuthMode('login');
+          $('authUser').value = b.user;
+          $('authPass').value = new TextDecoder().decode(pass);
+          $('authForm').requestSubmit();
+        } catch (e) { showToast('Digital não confirmada. Use a senha.', 'error'); }
+      });
+
+      $('closeMonthBtn').addEventListener('click', monthReport);
+      $('wishForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = $('wishName').value.trim(), price = parseBRL($('wishPrice').value);
+        if (!name || !(price > 0)) return showToast('Preencha o nome e o preço.', 'error');
+        state.wishes.push({ id: uid(), name: name, price: price, created: Date.now() });
+        e.target.reset();
+        commit('Adicionado à lista.');
+      });
+      document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-cal],[data-wish-buy],[data-wish-del]');
+        if (!el) return;
+        if (el.dataset.cal) {
+          var t = state.transactions.find(function (x) { return x.id === el.dataset.cal; });
+          return addToCalendar(t.desc, t.amount, t.date);
+        }
+        var id = el.dataset.wishBuy || el.dataset.wishDel;
+        var w = state.wishes.find(function (x) { return x.id === id; });
+        if (el.dataset.wishBuy) state.transactions.push({ id: uid(), type: 'expense', amount: w.price, date: getTodayISO(), desc: w.name, category: 'outros_desp', payment: 'Pix', notes: 'Lista de desejos', paid: true });
+        state.wishes = state.wishes.filter(function (x) { return x !== w; });
+        commit(el.dataset.wishBuy ? 'Compra lançada.' : 'Removido.');
+      });
+
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
       // Init
       applyTheme();
